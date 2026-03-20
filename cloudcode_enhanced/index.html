@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CloudCode — Login</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body class="auth-page">
+
+  <div class="blobs">
+    <div class="blob blob-1"></div>
+    <div class="blob blob-2"></div>
+    <div class="blob blob-3"></div>
+  </div>
+
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="logo-icon">⚡</div>
+      <span class="logo-text">Cloud<em>Code</em></span>
+    </div>
+    <p class="auth-subtitle">Multi-language cloud compiler &amp; IDE</p>
+
+    <div class="auth-tabs">
+      <button class="auth-tab active" id="tab-login" onclick="switchTab('login')">Login</button>
+      <button class="auth-tab" id="tab-signup" onclick="switchTab('signup')">Sign Up</button>
+    </div>
+
+    <div class="field">
+      <label class="label">Username</label>
+      <input class="inp" id="username" type="text" placeholder="Enter username" autocomplete="off"/>
+    </div>
+    <div class="field">
+      <label class="label">Password</label>
+      <input class="inp" id="password" type="password" placeholder="Enter password"/>
+    </div>
+
+    <button class="submit-btn" id="submit-btn" onclick="handleAuth()">Login</button>
+    <div class="auth-err" id="auth-err"></div>
+
+    <div class="auth-features">
+      <div class="feat-pill">🐍 Python</div>
+      <div class="feat-pill">☕ Java</div>
+      <div class="feat-pill">⚙ C++</div>
+      <div class="feat-pill">🟨 JavaScript</div>
+      <div class="feat-pill">🔵 C</div>
+    </div>
+  </div>
+
+  <script src="js/auth.js"></script>
+</body>
+</html>

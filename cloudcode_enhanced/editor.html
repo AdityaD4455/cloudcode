@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>CloudCode — Editor</title>
+  <link rel="stylesheet" href="css/style.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet"/>
+</head>
+<body class="editor-page">
+
+  <!-- ── TOPBAR ── -->
+  <header class="topbar">
+    <div class="tlogo">
+      <div class="tlogo-icon">⚡</div>
+      Cloud<em>Code</em>
+    </div>
+
+    <div class="topbar-sep"></div>
+    <input class="file-input" id="file-name" value="main.py"/>
+
+    <div class="topbar-right">
+      <!-- Font size controls -->
+      <div class="font-controls">
+        <button class="icon-btn" title="Decrease font size" onclick="changeFontSize(-1)">A-</button>
+        <span class="font-size-label" id="font-size-label">13</span>
+        <button class="icon-btn" title="Increase font size" onclick="changeFontSize(1)">A+</button>
+      </div>
+
+      <div class="topbar-sep"></div>
+
+      <!-- Tool buttons -->
+      <button class="tbtn ghost" title="Find & Replace (Ctrl+H)" onclick="toggleFindReplace()">🔍 Find</button>
+      <button class="tbtn ghost" title="Stdin Input" onclick="showStdin()">📥 Input</button>
+      <button class="tbtn ghost" title="Copy code" onclick="copyCode()">📋 Copy</button>
+      <button class="tbtn ghost" title="Download code" onclick="downloadCode()">⬇ Download</button>
+      <button class="tbtn ghost" title="Keyboard shortcuts (Ctrl+?)" onclick="showShortcuts()">⌨ Keys</button>
+      <button class="tbtn ghost" title="Toggle theme" onclick="toggleTheme()" id="theme-btn">☀ Light</button>
+      <button class="tbtn save" onclick="saveProgram()">💾 Save</button>
+      <button class="tbtn run" id="run-btn" onclick="runCode()">▶ Run</button>
+
+      <div class="user-pill" onclick="showUserMenu()">
+        <div class="user-avatar" id="user-avatar">U</div>
+        <span id="user-name">User</span>
+        <span class="logout-icon">▾</span>
+      </div>
+
+      <!-- User dropdown -->
+      <div class="user-dropdown" id="user-dropdown">
+        <div class="user-drop-item" onclick="showHistory()">📜 Run History</div>
+        <div class="user-drop-item" onclick="exportPrograms()">📤 Export All</div>
+        <div class="user-drop-item" onclick="importPrograms()">📥 Import</div>
+        <div class="user-drop-divider"></div>
+        <div class="user-drop-item danger" onclick="logout()">→ Logout</div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ── FIND & REPLACE BAR ── -->
+  <div class="find-bar" id="find-bar">
+    <div class="find-group">
+      <span class="find-label">Find</span>
+      <input class="find-inp" id="find-input" placeholder="Search…" oninput="findNext()" onkeydown="findKeydown(event)"/>
+      <span class="find-count" id="find-count"></span>
+    </div>
+    <div class="find-group">
+      <span class="find-label">Replace</span>
+      <input class="find-inp" id="replace-input" placeholder="Replace with…"/>
+    </div>
+    <div class="find-actions">
+      <button class="find-btn" onclick="findNext()">↓ Next</button>
+      <button class="find-btn" onclick="findPrev()">↑ Prev</button>
+      <button class="find-btn" onclick="replaceOne()">Replace</button>
+      <button class="find-btn accent" onclick="replaceAll()">All</button>
+      <button class="find-close" onclick="toggleFindReplace()">✕</button>
+    </div>
+    <div class="find-opts">
+      <label class="find-opt"><input type="checkbox" id="find-case"/> Case</label>
+      <label class="find-opt"><input type="checkbox" id="find-regex"/> Regex</label>
+      <label class="find-opt"><input type="checkbox" id="find-wrap" checked/> Wrap</label>
+    </div>
+  </div>
+
+  <!-- ── MAIN ── -->
+  <div class="main-layout">
+
+    <!-- SIDEBAR -->
+    <aside class="sidebar" id="sidebar">
+      <!-- Language Picker -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Language</div>
+        <button class="lang-btn active" id="lang-python" onclick="setLang('python')">
+          <span class="lang-dot python-dot"></span>Python<span class="lang-ext">.py</span>
+        </button>
+        <button class="lang-btn" id="lang-javascript" onclick="setLang('javascript')">
+          <span class="lang-dot js-dot"></span>JavaScript<span class="lang-ext">.js</span>
+        </button>
+        <button class="lang-btn" id="lang-java" onclick="setLang('java')">
+          <span class="lang-dot java-dot"></span>Java<span class="lang-ext">.java</span>
+        </button>
+        <button class="lang-btn" id="lang-cpp" onclick="setLang('cpp')">
+          <span class="lang-dot cpp-dot"></span>C++<span class="lang-ext">.cpp</span>
+        </button>
+        <button class="lang-btn" id="lang-c" onclick="setLang('c')">
+          <span class="lang-dot c-dot"></span>C<span class="lang-ext">.c</span>
+        </button>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <!-- Snippets -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">Snippets</div>
+        <div class="snippet-list" id="snippet-list"></div>
+      </div>
+
+      <div class="sidebar-divider"></div>
+
+      <!-- Saved Programs -->
+      <div class="sidebar-section">
+        <div class="sidebar-title">
+          My Programs
+          <button class="sidebar-clear" onclick="clearAllPrograms()" title="Clear all">✕</button>
+        </div>
+      </div>
+      <div class="programs-list" id="programs-list">
+        <div class="no-programs">No saved programs</div>
+      </div>
+    </aside>
+
+    <!-- EDITOR -->
+    <div class="editor-area" id="editor-area">
+
+      <!-- Editor Header -->
+      <div class="editor-header">
+        <div class="editor-tab active" id="tab-label">main.py</div>
+        <div class="editor-header-right">
+          <button class="icon-btn" title="Toggle word wrap" onclick="toggleWordWrap()" id="wrap-btn">↩ Wrap</button>
+          <button class="icon-btn" title="Toggle fullscreen" onclick="toggleFullscreen()">⛶</button>
+          <button class="icon-btn danger-btn" title="Clear editor" onclick="clearEditor()">🗑</button>
+          <span class="cursor-info" id="cursor-info">Ln 1, Col 1</span>
+        </div>
+      </div>
+
+      <!-- Code Editor -->
+      <div class="code-wrap">
+        <div class="line-nums" id="line-nums">1</div>
+        <textarea
+          id="editor"
+          class="code-editor"
+          spellcheck="false"
+          oninput="onEdit()"
+          onkeydown="onKeyDown(event)"
+          onclick="updateCursor()"
+          onkeyup="updateCursor()"
+          onscroll="syncScroll()"
+        ></textarea>
+      </div>
+
+      <!-- Progress bar -->
+      <div class="progress-bar" id="progress-bar"><div class="progress-fill"></div></div>
+
+      <!-- Output Panel -->
+      <div class="output-panel" id="output-panel">
+        <div class="output-header">
+          <span class="output-title">▶ Output</span>
+          <div class="output-tabs">
+            <button class="out-tab active" id="out-tab-output" onclick="switchOutputTab('output')">Console</button>
+            <button class="out-tab" id="out-tab-history" onclick="switchOutputTab('history')">History</button>
+          </div>
+          <div class="output-status" id="output-status">
+            <div class="status-dot" id="status-dot"></div>
+            <span id="status-text">Ready</span>
+          </div>
+          <div class="output-header-right">
+            <button class="icon-btn" onclick="resizeOutput()" title="Resize output">⇕</button>
+            <button class="clear-btn" onclick="clearOutput()">✕ Clear</button>
+          </div>
+        </div>
+        <div class="output-body" id="output-body">
+          <span class="output-hint">Press ▶ Run or Ctrl+Enter to execute your code...</span>
+        </div>
+        <div class="output-body" id="history-body" style="display:none">
+          <span class="output-hint">No execution history yet...</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Status Bar -->
+  <div class="statusbar">
+    <span>⚡ CloudCode</span>
+    <span id="sb-lang">🐍 Python</span>
+    <span id="sb-encoding">UTF-8</span>
+    <span id="sb-stats">0 chars · 0 lines</span>
+    <span class="sb-right">☁ Groq LLaMA 3.3</span>
+    <span id="sb-lines">1 line</span>
+  </div>
+
+  <!-- ── STDIN MODAL ── -->
+  <div class="modal-bg" id="stdin-modal">
+    <div class="modal">
+      <div class="modal-title">📥 Program Input (stdin)</div>
+      <textarea class="modal-input" id="stdin-val" rows="6"
+        placeholder="Enter input for your program...&#10;Each value on a new line&#10;&#10;Example:&#10;5&#10;Hello World"></textarea>
+      <div class="modal-hint">Passed to input() / Scanner / cin during execution</div>
+      <div class="modal-actions">
+        <button class="modal-btn cancel" onclick="hideStdin()">Cancel</button>
+        <button class="modal-btn confirm" onclick="hideStdin()">✓ Set Input</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── SHORTCUTS MODAL ── -->
+  <div class="modal-bg" id="shortcuts-modal">
+    <div class="modal modal-wide">
+      <div class="modal-title">⌨ Keyboard Shortcuts</div>
+      <div class="shortcuts-grid">
+        <div class="shortcut-row"><kbd>Ctrl+Enter</kbd><span>Run code</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+S</kbd><span>Save program</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+H</kbd><span>Find &amp; Replace</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+/</kbd><span>Toggle comment</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+D</kbd><span>Duplicate line</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+Z</kbd><span>Undo</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+Shift+K</kbd><span>Delete line</span></div>
+        <div class="shortcut-row"><kbd>Tab</kbd><span>Indent (4 spaces)</span></div>
+        <div class="shortcut-row"><kbd>Shift+Tab</kbd><span>Unindent</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+A</kbd><span>Select all</span></div>
+        <div class="shortcut-row"><kbd>Ctrl+?</kbd><span>This help panel</span></div>
+        <div class="shortcut-row"><kbd>Esc</kbd><span>Close panels</span></div>
+      </div>
+      <div class="modal-actions">
+        <button class="modal-btn confirm" onclick="hideShortcuts()">Got it</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HISTORY MODAL ── -->
+  <div class="modal-bg" id="history-modal">
+    <div class="modal modal-wide">
+      <div class="modal-title">📜 Execution History</div>
+      <div class="history-list" id="history-list"></div>
+      <div class="modal-actions">
+        <button class="modal-btn cancel" onclick="clearHistory()">🗑 Clear History</button>
+        <button class="modal-btn confirm" onclick="document.getElementById('history-modal').classList.remove('open')">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Import input (hidden) -->
+  <input type="file" id="import-file" accept=".json" style="display:none" onchange="handleImport(event)"/>
+
+  <!-- Toast -->
+  <div class="toast" id="toast"></div>
+
+  <script src="js/editor.js"></script>
+</body>
+</html>
